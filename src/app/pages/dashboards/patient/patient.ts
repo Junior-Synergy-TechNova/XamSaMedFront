@@ -8,6 +8,7 @@ import { MedicineService } from '../../../services/medicines/medicines';
 import { OrderService } from '../../../services/orders/orders';
 import { SHARED_READ_MS } from '../../../services/shared-read/shared-read';
 import { pollWhileVisible } from '../../../services/live-refresh/live-refresh';
+import { PushHint } from '../../../components/push-hint/push-hint';
 
 /** Recherche groupée ouverte : les réponses des pharmacies arrivent vite, on relit plus souvent. */
 const GROUPED_POLL_MS = 10_000;
@@ -39,7 +40,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 @Component({
   selector: 'app-patient-dash',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalA11y, FieldLabel, Icon, Card, PageHead, Tag, PatientResults, PatientPharmacies, PatientCabinet, PatientFloods, PatientAssistant, SimpleProfile, DatePipe],
+  imports: [PushHint, ModalA11y, FieldLabel, Icon, Card, PageHead, Tag, PatientResults, PatientPharmacies, PatientCabinet, PatientFloods, PatientAssistant, SimpleProfile, DatePipe],
   templateUrl: './patient.html',
   styleUrl: './patient.css',
 })

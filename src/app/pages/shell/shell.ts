@@ -21,6 +21,8 @@ import { DistribDash } from '../dashboards/distrib/distrib';
 import { HopitalDash } from '../dashboards/hopital/hopital';
 import { SanteDash } from '../dashboards/sante/sante';
 import { pollWhileVisible } from '../../services/live-refresh/live-refresh';
+import { PushService } from '../../services/push/push';
+import { PushToggle } from '../../components/push-toggle/push-toggle';
 
 /** Relecture de la cloche (les tableaux de bord relisent déjà leurs listes toutes les 30 s). */
 const BELL_POLL_MS = 60_000;
@@ -29,7 +31,7 @@ const BELL_POLL_MS = 60_000;
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, Logo, ToastHost, ScrollChain, PasswordModal, VoiceLangPicker, PatientDash, PharmaDash, DistribDash, HopitalDash, SanteDash],
+  imports: [Icon, Logo, ToastHost, ScrollChain, PasswordModal, VoiceLangPicker, PushToggle, PatientDash, PharmaDash, DistribDash, HopitalDash, SanteDash],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
@@ -139,6 +141,19 @@ export class AppShell {
     const r = this.platform.role();
     if (!r) { this.router.navigateByUrl('/login'); }
     else {
+      // Notifications push : état de cet appareil (aucune demande d'autorisation ici).
+      void inject(PushService).init(this.auth.user()?.id);
+      // Clic sur un push alors que l'appli est ouverte : le service worker demande la rubrique.
+      if ('serviceWorker' in navigator) {
+        const onMessage = (e: MessageEvent<{ type?: string; url?: string }>) => {
+          const url = e.data?.url;
+          if (e.data?.type !== 'xamsamed-open' || typeof url !== 'string') return;
+          const target = new URL(url, location.origin);
+          if (target.origin === location.origin && target.pathname.startsWith('/app')) this.router.navigateByUrl(target.pathname + target.search);
+        };
+        navigator.serviceWorker.addEventListener('message', onMessage);
+        this.destroyRef.onDestroy(() => navigator.serviceWorker.removeEventListener('message', onMessage));
+      }
       // Section de départ : celle de l'URL (lien direct, rechargement), sinon la dernière mémorisée, sinon la première.
       const items = this.navFor(r);
       const known = (id: string | null): id is string => !!id && items.some(n => n.id === id);

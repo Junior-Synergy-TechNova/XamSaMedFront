@@ -283,6 +283,7 @@
       @case ('grouped') {
         <div>
           <pf-page-head title="Alertes groupées" sub="Des patients cherchent un médicament près de chez vous. Seule votre réponse est transmise, jamais la quantité."/>
+          <pf-push-hint context="pharma-grouped" text="Recevez les alertes groupées et les demandes des patients sur cet appareil, même quand XamSaMed est fermé."/>
           <pf-card>
           @if (groupedAlerts().length === 0) {
             <div class="pf-empty"><nv-icon name="layers" [size]="28" color="var(--color-gray)"/><p>Aucune alerte groupée en attente. Vous serez notifié dès qu'un patient cherche un médicament près de chez vous.</p></div>

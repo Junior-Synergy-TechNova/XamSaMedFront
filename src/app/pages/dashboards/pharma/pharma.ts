@@ -17,6 +17,7 @@ import { ActiveFilters, ActiveFilter } from '../../../components/active-filters/
 import { PlatformState, saveBlob } from '../../../services/platform/platform';
 import { PharmacyService, SHARED_READ_MS } from '../../../services/pharmacy/pharmacy';
 import { pollWhileVisible } from '../../../services/live-refresh/live-refresh';
+import { PushHint } from '../../../components/push-hint/push-hint';
 import { MedicineService } from '../../../services/medicines/medicines';
 import { AuthService } from '../../../services/auth/auth';
 import { StructureService, rankByDistance, structurePoint } from '../../../services/structures/structures';
@@ -104,7 +105,7 @@ const MOVEMENT_TONE: Record<string, string> = {
 @Component({
   selector: 'app-pharma-dash',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalA11y, FieldLabel, TableLabels, Icon, Card, PageHead, Stat, Bar, Tag, PharmaDemandes, PharmaThermal, SimpleProfile, PartnersPanel, NetworkMap, IncomingDeliveries, ExpiryTag, SegControl, ActiveFilters, DatePipe, DecimalPipe, NgTemplateOutlet],
+  imports: [PushHint, ModalA11y, FieldLabel, TableLabels, Icon, Card, PageHead, Stat, Bar, Tag, PharmaDemandes, PharmaThermal, SimpleProfile, PartnersPanel, NetworkMap, IncomingDeliveries, ExpiryTag, SegControl, ActiveFilters, DatePipe, DecimalPipe, NgTemplateOutlet],
   templateUrl: './pharma.html',
   styleUrl: './pharma.css',
   host: {

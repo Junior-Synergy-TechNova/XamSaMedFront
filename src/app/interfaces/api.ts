@@ -981,3 +981,10 @@ export interface AudioManifest {
   fallback_lang: VoiceLang;
   languages: Partial<Record<VoiceLang, { segments: { id: string; file: string; format: string }[]; unmapped_files?: string[] }>>;
 }
+
+/* ---- Notifications push web ---- */
+
+/** GET /push/public-key — clé publique VAPID (404 `push_disabled` tant que le serveur n'est pas configuré). */
+export interface ApiPushPublicKey {
+  public_key: string;
+}

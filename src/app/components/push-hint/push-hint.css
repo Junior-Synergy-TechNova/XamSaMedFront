@@ -1,0 +1,13 @@
+@reference "../../../styles.css";
+:host { @apply contents; }
+
+.pf-ph-tx { @apply flex-1 min-w-0; }
+.pf-ph-tx span { @apply block text-[14px] text-gray-text; }
+.pf-ph-actions { @apply flex items-center gap-2 flex-none; }
+.pf-ph-x { @apply grid place-items-center w-9 h-9 rounded-[8px] text-gray-text cursor-pointer transition-colors duration-150; }
+.pf-ph-x:hover { @apply bg-white text-black; }
+
+@media (max-width: 640px) {
+  .pf-ph { @apply flex-wrap gap-3 px-5 py-5; }
+  .pf-ph-actions { @apply w-full justify-between; }
+}
