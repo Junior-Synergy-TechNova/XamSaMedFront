@@ -1,0 +1,27 @@
+@if (push.visible()) {
+  @switch (push.state()) {
+    @case ('install') {
+      <div class="pf-pt pf-pt-note" [class.sheet]="variant() === 'sheet'">
+        <span class="pf-pt-ic"><nv-icon name="bell" [size]="variant() === 'sheet' ? 19 : 16"/></span>
+        <span class="pf-pt-tx"><strong>Notifications</strong><span>Ajoutez XamSaMed à l'écran d'accueil (Partager → « Sur l'écran d'accueil ») pour les recevoir.</span></span>
+      </div>
+    }
+    @case ('denied') {
+      <div class="pf-pt pf-pt-note" [class.sheet]="variant() === 'sheet'">
+        <span class="pf-pt-ic"><nv-icon name="bell" [size]="variant() === 'sheet' ? 19 : 16"/></span>
+        <span class="pf-pt-tx"><strong>Notifications bloquées</strong><span>Autorisez-les pour ce site dans les réglages du navigateur.</span></span>
+      </div>
+    }
+    @default {
+      <button type="button" class="pf-pt" [class.sheet]="variant() === 'sheet'" role="switch"
+              [attr.aria-checked]="push.state() === 'on'" [disabled]="push.busy()" (click)="toggle()">
+        <span class="pf-pt-ic"><nv-icon name="bell" [size]="variant() === 'sheet' ? 19 : 16"/></span>
+        <span class="pf-pt-tx">
+          <strong>Notifications sur cet appareil</strong>
+          <span>{{ push.state() === 'on' ? 'Activées, même appli fermée' : 'Être prévenu même appli fermée' }}</span>
+        </span>
+        <span class="pf-pt-switch" [class.on]="push.state() === 'on'" aria-hidden="true"><span></span></span>
+      </button>
+    }
+  }
+}

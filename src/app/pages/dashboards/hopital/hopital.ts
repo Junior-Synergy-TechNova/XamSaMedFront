@@ -16,6 +16,7 @@ import { ActiveFilters, ActiveFilter } from '../../../components/active-filters/
 import { PlatformState } from '../../../services/platform/platform';
 import { HospitalService } from '../../../services/hospital/hospital';
 import { SHARED_READ_MS } from '../../../services/shared-read/shared-read';
+import { pollWhileVisible } from '../../../services/live-refresh/live-refresh';
 import { MedicineService } from '../../../services/medicines/medicines';
 import { StructureService, structurePoint } from '../../../services/structures/structures';
 import { AuthService } from '../../../services/auth/auth';
@@ -266,6 +267,8 @@ export class HopitalDash {
     inject(DestroyRef).onDestroy(() => phoneQuery.removeEventListener('change', onPhone));
     this.reload();
     this.firstLoad = false;
+    // Alertes, réponses des fournisseurs et de la PRA : visibles sans « Actualiser ».
+    pollWhileVisible(() => this.liveRefresh());
     // Les pastilles de la sidebar comptent ce que les pages affichent — jamais un autre chiffre.
     effect(() => this.platform.navCounts.set({
       alert: this.alertes().length,
@@ -293,7 +296,9 @@ export class HopitalDash {
   refresh(...what: HospitalResource[]): void {
     for (const resource of new Set(what)) {
       switch (resource) {
-        case 'alerts':
+        case 'alerts': {
+          // Relecture automatique : un échec passager garde la liste, sans toast toutes les 30 s.
+          const quiet = this.quietRefresh;
           this.inFlight.update(n => n + 1);
           this.hospital.alerts(this.firstLoad ? SHARED_READ_MS : 0).pipe(finalize(() => this.inFlight.update(n => n - 1))).subscribe({
             next: a => { this.alertes.set(a); this.alertsError.set(false); this.loading.set(false); this.lastSync.set(new Date()); },
@@ -301,10 +306,11 @@ export class HopitalDash {
             error: () => {
               this.alertsError.set(this.lastSync() === null);
               this.loading.set(false);
-              if (this.lastSync()) this.platform.notify('Alertes non actualisées — connexion instable', 'alert');
+              if (this.lastSync() && !quiet) this.platform.notify('Alertes non actualisées — connexion instable', 'alert');
             },
           });
           break;
+        }
         case 'crit': this.track('médicaments critiques', this.hospital.criticalMedicines(), m => this.critMeds.set(m)); break;
         case 'history': this.track('historique des alertes', this.hospital.alertHistory(), h => this.alertHistory.set(h)); break;
         case 'dashboard': this.track('indicateurs', this.hospital.dashboard(), d => this.dashboardData.set(d)); break;
@@ -314,6 +320,21 @@ export class HopitalDash {
         case 'pra': if (this.isPublic()) this.track('commandes PRA', this.hospital.praOrders(), o => this.praOrders.set(o)); break;
       }
     }
+  }
+
+  /** Vrai pendant une relecture automatique : ses échecs ne font pas de toast. */
+  private quietRefresh = false;
+
+  /**
+   * Relecture automatique (30 s, onglet visible) de ce qui change sans action de l'hôpital :
+   * alertes, suivi des demandes fournisseurs (livraison planifiée, refus), commandes PRA,
+   * réceptions annoncées et médicaments critiques.
+   */
+  private liveRefresh(): void {
+    if (this.loading() || this.inFlight() > 0) return;
+    this.quietRefresh = true;
+    this.refresh('alerts', 'requests', 'pra', 'crit', 'dashboard');
+    this.quietRefresh = false;
   }
 
   /** Charge une donnée secondaire et note son échec (bandeau) au lieu de l'ignorer. */

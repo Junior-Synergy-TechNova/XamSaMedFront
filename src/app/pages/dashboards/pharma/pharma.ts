@@ -16,6 +16,8 @@ import { SegControl, SegOption } from '../../../components/seg-control/seg-contr
 import { ActiveFilters, ActiveFilter } from '../../../components/active-filters/active-filters';
 import { PlatformState, saveBlob } from '../../../services/platform/platform';
 import { PharmacyService, SHARED_READ_MS } from '../../../services/pharmacy/pharmacy';
+import { pollWhileVisible } from '../../../services/live-refresh/live-refresh';
+import { PushHint } from '../../../components/push-hint/push-hint';
 import { MedicineService } from '../../../services/medicines/medicines';
 import { AuthService } from '../../../services/auth/auth';
 import { StructureService, rankByDistance, structurePoint } from '../../../services/structures/structures';
@@ -103,7 +105,7 @@ const MOVEMENT_TONE: Record<string, string> = {
 @Component({
   selector: 'app-pharma-dash',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalA11y, FieldLabel, TableLabels, Icon, Card, PageHead, Stat, Bar, Tag, PharmaDemandes, PharmaThermal, SimpleProfile, PartnersPanel, NetworkMap, IncomingDeliveries, ExpiryTag, SegControl, ActiveFilters, DatePipe, DecimalPipe, NgTemplateOutlet],
+  imports: [PushHint, ModalA11y, FieldLabel, TableLabels, Icon, Card, PageHead, Stat, Bar, Tag, PharmaDemandes, PharmaThermal, SimpleProfile, PartnersPanel, NetworkMap, IncomingDeliveries, ExpiryTag, SegControl, ActiveFilters, DatePipe, DecimalPipe, NgTemplateOutlet],
   templateUrl: './pharma.html',
   styleUrl: './pharma.css',
   host: {
@@ -546,6 +548,9 @@ export class PharmaDash {
     inject(DestroyRef).onDestroy(() => phoneQuery.removeEventListener('change', onPhone));
     this.reload();
     this.firstLoad = false;
+    // Ce qui arrive sans action du pharmacien (alerte groupée d'un patient, demande ciblée,
+    // ordonnance, réponse d'un fournisseur) apparaît sans cliquer sur « Actualiser ».
+    pollWhileVisible(() => this.liveRefresh());
     // Les pastilles de la sidebar comptent ce que les pages affichent — jamais un autre chiffre.
     effect(() => this.platform.navCounts.set({
       alert: this.alerts().length,
@@ -603,6 +608,18 @@ export class PharmaDash {
         case 'sales': if (this.isPro() && this.salesWanted) this.reloadSales(); break;
       }
     }
+  }
+
+  /**
+   * Relecture automatique (toutes les 30 s, onglet visible) des listes alimentées par les autres
+   * acteurs. Le stock n'en fait pas partie : il ne bouge que par les actions du pharmacien.
+   * Les ordonnances ne sont relues qu'en page 1, pour ne pas replier un « Voir plus » déjà ouvert.
+   */
+  private liveRefresh(): void {
+    if (this.loading() || this.inFlight() > 0) return;
+    const what: Resource[] = ['grouped', 'demandes', 'requests'];
+    if (this.ordoPage() === 1) what.push('prescriptions');
+    this.refresh(...what);
   }
 
   /** Retour sur l'onglet (comptoir interrompu) : actualise si l'écran date de plus de 5 min. */

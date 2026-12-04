@@ -1,0 +1,33 @@
+@reference "../../../styles.css";
+:host { @apply contents; }
+
+/* Ligne du menu du compte */
+.pf-pt { @apply flex items-center gap-2.5 w-full text-left px-2.5 py-2 rounded-[7px] text-black; }
+button.pf-pt { @apply cursor-pointer transition-colors duration-150; }
+button.pf-pt:hover:not([disabled]) { @apply bg-gray-bg; }
+button.pf-pt[disabled] { @apply opacity-60 cursor-wait; }
+.pf-pt-ic { @apply grid place-items-center flex-none text-gray-text; }
+.pf-pt-tx { @apply flex-1 min-w-0; }
+.pf-pt-tx strong { @apply block font-medium text-[13.5px]; }
+.pf-pt-tx span { @apply block text-[12px] text-gray-text leading-snug; }
+.pf-pt-note .pf-pt-ic { @apply text-amber-text; }
+
+/* Interrupteur */
+.pf-pt-switch { @apply relative flex-none w-9 h-5 rounded-full bg-gray-line transition-colors duration-200; }
+.pf-pt-switch > span { @apply absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200; }
+.pf-pt-switch.on { @apply bg-blue; }
+.pf-pt-switch.on > span { @apply translate-x-4; }
+
+/* Feuille « Plus » (téléphone) : même rythme que les autres entrées */
+.pf-pt.sheet { @apply min-h-[54px] gap-3.5 pl-4 pr-3 py-2.5 rounded-none border-b border-gray-line; }
+.pf-pt.sheet .pf-pt-ic { @apply w-8 h-8 rounded-[9px] bg-blue-soft text-blue; }
+.pf-pt.sheet.pf-pt-note .pf-pt-ic { @apply bg-amber-soft text-amber-text; }
+.pf-pt.sheet .pf-pt-tx strong { @apply text-[16px] font-normal; }
+.pf-pt.sheet .pf-pt-tx span { @apply text-[13px]; }
+.pf-pt.sheet .pf-pt-switch { @apply w-11 h-6; }
+.pf-pt.sheet .pf-pt-switch > span { @apply w-5 h-5; }
+.pf-pt.sheet .pf-pt-switch.on > span { @apply translate-x-5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-pt-switch, .pf-pt-switch > span { @apply transition-none; }
+}

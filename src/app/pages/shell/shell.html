@@ -124,6 +124,7 @@
                       <span>Notifications</span>
                       @if (notifs().length > 0) { <span class="pf-rolemenucount">{{ notifs().length }}</span> }
                     </button>
+                    <pf-push-toggle variant="menu"/>
                     @if (r.id === 'patient') {
                       <div class="pf-rolemenusec">
                         <span class="pf-rolemenulbl"><nv-icon name="sound" [size]="14"/> Langue des alertes vocales</span>
@@ -231,6 +232,7 @@
                     @if (notifs().length > 0) { <span class="pf-sheetcount">{{ notifs().length }}</span> }
                     <nv-icon name="chevron" [size]="16"/>
                   </button>
+                  <pf-push-toggle variant="sheet"/>
                   <button type="button" class="pf-sheetit" (click)="morePassword()">
                     <span class="pf-sheetic"><nv-icon name="lock" [size]="19"/></span>
                     <span class="pf-sheettx">Changer le mot de passe</span>

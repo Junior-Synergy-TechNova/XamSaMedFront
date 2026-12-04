@@ -11,6 +11,7 @@ import { ZoneMap } from '../../../components/zone-map/zone-map';
 import { PlatformState, saveBlob } from '../../../services/platform/platform';
 import { PublicHealthService } from '../../../services/public-health/public-health';
 import { SHARED_READ_MS } from '../../../services/shared-read/shared-read';
+import { pollWhileVisible } from '../../../services/live-refresh/live-refresh';
 import { AdminService } from '../../../services/admin/admin';
 import { MedicineService } from '../../../services/medicines/medicines';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -136,6 +137,8 @@ export class SanteDash {
   constructor() {
     this.reload();
     this.firstLoad = false;
+    // Zones critiques, tensions, contrôlés, rapports terminés : visibles sans « Actualiser ».
+    pollWhileVisible(() => this.liveRefresh());
     // Pastilles = ce qui demande une décision : zones critiques, contrôlés en rupture, fiches sans DCI.
     effect(() => this.platform.navCounts.set({
       zones: this.critZones(),
@@ -165,6 +168,24 @@ export class SanteDash {
     this.loadUsers();
     this.loadStructures();
     this.loadCatalog();
+  }
+
+  /**
+   * Relecture automatique (30 s, onglet visible) de la vue nationale. Échecs silencieux (la vue
+   * affichée est gardée, le bandeau des données secondaires suffit). Utilisateurs, structures et
+   * catalogue ne bougent que par les actions de l'administrateur : pas relus.
+   */
+  private liveRefresh(): void {
+    if (this.loading() || this.inFlight() > 0) return;
+    this.inFlight.update(n => n + 1);
+    this.ph.overview().pipe(finalize(() => this.inFlight.update(n => n - 1))).subscribe({
+      next: o => { this.overview.set(o); this.overviewError.set(false); this.lastSync.set(new Date()); },
+      error: () => { /* vue gardée */ },
+    });
+    this.track('zones', this.ph.zones(), z => this.zones.set(z));
+    this.track('tensions', this.ph.tension(), t => this.tension.set(t));
+    this.track('médicaments contrôlés', this.ph.controlled(), c => this.controlled.set(c));
+    this.loadReports();
   }
 
   retry(): void {

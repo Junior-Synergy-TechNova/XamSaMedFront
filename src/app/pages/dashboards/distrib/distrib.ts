@@ -14,6 +14,7 @@ import { IncomingDeliveries } from '../../../components/incoming-deliveries/inco
 import { PlatformState, saveBlob } from '../../../services/platform/platform';
 import { DeliveryReceiptService } from '../../../services/deliveries/deliveries';
 import { SHARED_READ_MS } from '../../../services/shared-read/shared-read';
+import { pollWhileVisible } from '../../../services/live-refresh/live-refresh';
 import { DistributorDashboard, DistributorService } from '../../../services/distributor/distributor';
 import { MedicineService } from '../../../services/medicines/medicines';
 import {
@@ -364,6 +365,8 @@ export class DistribDash {
   constructor() {
     this.reload();
     this.firstLoad = false;
+    // Demandes reçues, commandes institutionnelles, livraisons : visibles sans « Actualiser ».
+    pollWhileVisible(() => this.liveRefresh());
     this.medicines.list().subscribe({ next: c => this.catalog.set(c), error: () => { /* le modal libre affiche une liste vide */ } });
     // Les pastilles de la sidebar comptent ce que les pages affichent — jamais un autre chiffre.
     effect(() => this.platform.navCounts.set({
@@ -390,7 +393,9 @@ export class DistribDash {
   refresh(...what: Resource[]): void {
     for (const resource of new Set(what)) {
       switch (resource) {
-        case 'requests':
+        case 'requests': {
+          // Relecture automatique : un échec passager garde la liste, sans toast toutes les 30 s.
+          const quiet = this.quietRefresh;
           this.inFlight.update(n => n + 1);
           this.distributor.requests().pipe(finalize(() => this.inFlight.update(n => n - 1))).subscribe({
             next: r => { this.requests.set(r); this.requestsError.set(false); this.loading.set(false); this.lastSync.set(new Date()); },
@@ -398,10 +403,11 @@ export class DistribDash {
             error: () => {
               this.requestsError.set(this.requests().length === 0);
               this.loading.set(false);
-              if (this.requests().length) this.platform.notify('Demandes non actualisées — connexion instable', 'alert');
+              if (this.requests().length && !quiet) this.platform.notify('Demandes non actualisées — connexion instable', 'alert');
             },
           });
           break;
+        }
         case 'dashboard':
           this.track('indicateurs', this.distributor.dashboard(), d => {
             const knewType = !!this.auth.user()?.structure?.type;
@@ -418,6 +424,21 @@ export class DistribDash {
         case 'institutional': this.loadInstitutional(); break;
       }
     }
+  }
+
+  /** Vrai pendant une relecture automatique : ses échecs ne font pas de toast. */
+  private quietRefresh = false;
+
+  /**
+   * Relecture automatique (30 s, onglet visible) de ce que les autres structures font arriver :
+   * demandes reçues, tensions, ruptures signalées, commandes institutionnelles, livraisons, indicateurs.
+   * Zones et prévisions (plus lourdes, peu changeantes) restent sur « Actualiser ».
+   */
+  private liveRefresh(): void {
+    if (this.loading() || this.inFlight() > 0) return;
+    this.quietRefresh = true;
+    this.refresh('requests', 'demandes', 'shortages', 'institutional', 'deliveries', 'dashboard');
+    this.quietRefresh = false;
   }
 
   /** Retour sur l'onglet : actualise si l'écran date de plus de 5 min. */

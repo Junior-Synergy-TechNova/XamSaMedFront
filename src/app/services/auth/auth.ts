@@ -4,6 +4,7 @@ import { Observable, finalize, map, tap } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { PlatformState } from '../platform/platform';
+import { PushService } from '../push/push';
 import { RoleId } from '../../interfaces/models';
 import { ApiUser, ApiUserStructure, BackendRole, LoginResponse, OtpChannel, OtpRequestResponse, VoiceLang } from '../../interfaces/api';
 
@@ -26,6 +27,7 @@ const ROLE_MAP: Record<BackendRole, RoleId> = {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly platform = inject(PlatformState);
+  private readonly push = inject(PushService);
   private readonly base = environment.apiUrl;
 
   readonly user = signal<ApiUser | null>(this.restoreUser());
@@ -109,9 +111,13 @@ export class AuthService {
     return this.http.post(`${this.base}/reset-password`, { email, token, password, password_confirmation: password });
   }
 
-  /** POST /logout → révoque le token côté serveur puis nettoie le client. */
+  /**
+   * POST /logout → révoque le token côté serveur puis nettoie le client. L'abonnement push de
+   * l'appareil part avec (`push_endpoint`) : sur un PC partagé, le compte suivant ne reçoit rien.
+   */
   logout(): Observable<unknown> {
-    return this.http.post(`${this.base}/logout`, {}).pipe(finalize(() => this.clear()));
+    const pushEndpoint = this.push.releaseForLogout();
+    return this.http.post(`${this.base}/logout`, pushEndpoint ? { push_endpoint: pushEndpoint } : {}).pipe(finalize(() => this.clear()));
   }
 
   /** Au démarrage : valide la session persistée si un token existe (best-effort). */
