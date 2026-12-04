@@ -7,6 +7,10 @@ import { PlatformState } from '../../../services/platform/platform';
 import { MedicineService } from '../../../services/medicines/medicines';
 import { OrderService } from '../../../services/orders/orders';
 import { SHARED_READ_MS } from '../../../services/shared-read/shared-read';
+import { pollWhileVisible } from '../../../services/live-refresh/live-refresh';
+
+/** Recherche groupée ouverte : les réponses des pharmacies arrivent vite, on relit plus souvent. */
+const GROUPED_POLL_MS = 10_000;
 import { StructureService } from '../../../services/structures/structures';
 import { AuthService } from '../../../services/auth/auth';
 import { Med, Pharmacy, ResaRow } from '../../../interfaces/models';
@@ -102,7 +106,35 @@ export class PatientDash {
     // Les pastilles de la sidebar comptent ce qui attend le patient — jamais les notifications lues ou non.
     effect(() => this.platform.navCounts.set({ resa: this.resasToHandle(), cabinet: this.cabinetToHandle() }));
     inject(DestroyRef).onDestroy(() => this.platform.navCounts.set(null));
+    // Réponse d'une pharmacie (réservation prête, équivalent proposé, refus) visible sans « Actualiser ».
+    pollWhileVisible(() => this.pollResas());
+    // Fenêtre de recherche groupée ouverte : les pharmacies qui répondent apparaissent d'elles-mêmes.
+    pollWhileVisible(() => this.pollGroupedStatus(), GROUPED_POLL_MS);
   }
+
+  /** Relecture silencieuse des réservations : un échec passager garde la liste affichée. */
+  private pollResas(): void {
+    if (this.resasLoading() || this.resasPolling) return;
+    this.resasPolling = true;
+    this.orders.list().subscribe({
+      next: r => { this.resas.set(r); this.resasError.set(false); this.resasPolling = false; },
+      error: () => { this.resasPolling = false; },
+    });
+  }
+  private resasPolling = false;
+
+  /** Relecture silencieuse de la recherche groupée tant que la fenêtre est ouverte et que des pharmacies n'ont pas répondu. */
+  private pollGroupedStatus(): void {
+    const id = this.groupedSearchId();
+    const st = this.groupedStatus();
+    if (!this.groupedModal() || !id || this.groupedPolling || (st && st.pending_count === 0)) return;
+    this.groupedPolling = true;
+    this.orders.groupedSearchStatus(id).subscribe({
+      next: s => { if (this.groupedSearchId() === id) this.groupedStatus.set(s); this.groupedPolling = false; },
+      error: () => { this.groupedPolling = false; },
+    });
+  }
+  private groupedPolling = false;
 
   onCabinetItems(items: ApiCabinetItem[]): void {
     this.cabinetToHandle.set(items.filter(i => i.expiry_level === 'expired' || i.expiry_level === 'crit').length);

@@ -20,6 +20,10 @@ import { PharmaDash } from '../dashboards/pharma/pharma';
 import { DistribDash } from '../dashboards/distrib/distrib';
 import { HopitalDash } from '../dashboards/hopital/hopital';
 import { SanteDash } from '../dashboards/sante/sante';
+import { pollWhileVisible } from '../../services/live-refresh/live-refresh';
+
+/** Relecture de la cloche (les tableaux de bord relisent déjà leurs listes toutes les 30 s). */
+const BELL_POLL_MS = 60_000;
 
 /* ---------------- Shell de l'application ---------------- */
 @Component({
@@ -188,6 +192,11 @@ export class AppShell {
       this.searchLoading.set(false);
     });
     if (r) this.notificationService.load(r).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(notifications => this.notifications.set(notifications));
+    // La cloche suit aussi ce qui arrive pendant que l'écran reste ouvert (pas seulement au chargement).
+    pollWhileVisible(() => {
+      const role = this.platform.role();
+      if (role) this.notificationService.load(role).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(notifications => this.notifications.set(notifications));
+    }, BELL_POLL_MS);
     // Signal écrit seulement au franchissement du seuil : pas de détection de changement à chaque pixel défilé.
     const onScroll = () => { const s = window.scrollY > 56; if (s !== this.scrolled()) this.scrolled.set(s); };
     window.addEventListener('scroll', onScroll, { passive: true });

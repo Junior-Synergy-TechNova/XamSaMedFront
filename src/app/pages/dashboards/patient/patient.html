@@ -191,7 +191,7 @@
             <button type="button" class="pf-modal-close" (click)="groupedModal.set(false)"><nv-icon name="x" [size]="20"/></button>
           </div>
           <div class="pf-modal-body">
-            <p class="muted pf-intro">{{ plural(groupedInfo()?.target_count || 0, 'pharmacie de votre zone a été alertée', 'pharmacies de votre zone ont été alertées') }} pour <strong>{{ groupedInfo()?.medicine }}</strong>. Les réponses arrivent au fil de l'eau.</p>
+            <p class="muted pf-intro">{{ plural(groupedInfo()?.target_count || 0, 'pharmacie de votre zone a été alertée', 'pharmacies de votre zone ont été alertées') }} pour <strong>{{ groupedInfo()?.medicine }}</strong>. Les réponses s'affichent ici automatiquement.</p>
             @if (groupedStatus(); as st) {
               <div class="pf-li pf-li-flat">
                 <div class="pf-libody"><strong>{{ st.response_count }} / {{ st.target_count }} réponses</strong><span>{{ st.pending_count }} en attente</span></div>

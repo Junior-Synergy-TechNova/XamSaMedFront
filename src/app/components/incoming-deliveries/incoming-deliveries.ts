@@ -6,6 +6,7 @@ import { Card } from '../card/card';
 import { Tag } from '../tag/tag';
 import { PlatformState, saveBlob } from '../../services/platform/platform';
 import { DeliveryReceiptService } from '../../services/deliveries/deliveries';
+import { pollWhileVisible } from '../../services/live-refresh/live-refresh';
 import { ApiErrorBody, ApiIncomingDelivery } from '../../interfaces/api';
 
 /* ============================================================
@@ -36,7 +37,22 @@ export class IncomingDeliveries {
   readonly expected = computed(() => this.rows().filter(r => r.status !== 'delivered'));
   readonly done = computed(() => this.rows().filter(r => r.status === 'delivered'));
 
-  constructor() { this.reload(); }
+  constructor() {
+    this.reload();
+    // Livraison planifiée ou mise en route par le fournisseur : visible sans « Actualiser ».
+    pollWhileVisible(() => this.poll());
+  }
+
+  /** Relecture silencieuse : pas d'écran de chargement, un échec passager garde la liste. */
+  private poll(): void {
+    if (this.loading() || this.busy() !== null || this.polling) return;
+    this.polling = true;
+    this.deliveries.incoming().subscribe({
+      next: r => { this.rows.set(r); this.loadError.set(false); this.polling = false; },
+      error: () => { this.polling = false; },
+    });
+  }
+  private polling = false;
 
   reload(): void {
     this.loading.set(true);
